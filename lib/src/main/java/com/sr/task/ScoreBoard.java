@@ -2,13 +2,13 @@ package com.sr.task;
 
 import java.util.List;
 
+import com.sr.task.domain.Fixture;
 import com.sr.task.domain.Match;
 import com.sr.task.domain.Score;
-import com.sr.task.domain.Team;
 
 public interface ScoreBoard {
-    void startGame(Team home, Team away);
-    void updateScore(Team home, Team away, Score score);
-    void finishGame(Team home, Team away);
+    void startGame(Fixture fixture);
+    void updateScore(Fixture fixture, Score score);
+    void finishGame(Fixture fixture);
     List<Match> getSummary();
 }

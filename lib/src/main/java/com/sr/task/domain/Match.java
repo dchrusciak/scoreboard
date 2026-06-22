@@ -1,7 +1,10 @@
 package com.sr.task.domain;
 
 public record Match(
-    Team home, 
-    Team away, 
+    Fixture fixture, 
     Score score
-) {}
+) {
+    public static Match of(Fixture fixture, Score score) {
+        return new Match(fixture, score);
+    }
+}
