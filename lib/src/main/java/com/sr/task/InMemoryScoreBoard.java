@@ -1,8 +1,10 @@
 package com.sr.task;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.stream.Collectors;
 
 import com.sr.task.domain.Fixture;
 import com.sr.task.domain.Match;
@@ -20,7 +22,7 @@ public class InMemoryScoreBoard implements ScoreBoard {
             if (match != null) {
                 throw new GameAlreadyInProgressException("Match is already in progress.");
             }
-            return new Match(fixture, new Score(0, 0));
+            return new Match(fixture, new Score(0, 0), System.nanoTime());
         });
     }
 
@@ -36,9 +38,12 @@ public class InMemoryScoreBoard implements ScoreBoard {
         throw new UnsupportedOperationException("Unimplemented method 'updateScore'");
     }
 
-
     @Override
     public List<Match> getSummary() {
-        throw new UnsupportedOperationException("Unimplemented method 'getSummary'");
+        return matches.values().stream()
+                .sorted(Comparator
+                        .comparingInt(Match::getTotalScore).reversed()
+                        .thenComparing(Match::startTime, Comparator.reverseOrder()))
+                .collect(Collectors.toList());
     }
 }

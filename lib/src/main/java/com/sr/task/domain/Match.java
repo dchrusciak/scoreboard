@@ -2,9 +2,14 @@ package com.sr.task.domain;
 
 public record Match(
     Fixture fixture, 
-    Score score
+    Score score,
+    long startTime
 ) {
-    public static Match of(Fixture fixture, Score score) {
-        return new Match(fixture, score);
+    public int getTotalScore() {
+        return score.total();
+    }
+
+    public static Match of(Fixture fixture, Score score, long startTime) {
+        return new Match(fixture, score, startTime);
     }
 }
