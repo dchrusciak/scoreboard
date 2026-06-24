@@ -1,6 +1,13 @@
 package com.sr.task.domain;
 
-public record Fixture(Team homeTeam, Team awayTeam) {
+public record Fixture(
+    Team homeTeam, 
+    Team awayTeam
+) {
+    public static Fixture of(Team homeTeam, Team awayTeam) {
+        return new Fixture(homeTeam, awayTeam);
+    }
+    
     public Fixture {
         if (homeTeam == null || awayTeam == null) {
             throw new IllegalArgumentException("Teams cannot be null");
@@ -13,9 +20,5 @@ public record Fixture(Team homeTeam, Team awayTeam) {
     @Override
     public String toString() {
         return String.format("%s - %s", homeTeam, awayTeam);
-    }
-
-    public static Fixture of(Team homeTeam, Team awayTeam) {
-        return new Fixture(homeTeam, awayTeam);
     }
 }

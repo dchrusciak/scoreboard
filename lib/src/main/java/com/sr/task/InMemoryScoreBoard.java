@@ -2,6 +2,7 @@ package com.sr.task;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Collectors;
@@ -11,6 +12,7 @@ import com.sr.task.domain.Match;
 import com.sr.task.domain.Score;
 import com.sr.task.errors.GameAlreadyInProgressException;
 import com.sr.task.errors.GameNotFoundException;
+import com.sr.task.errors.ScoreIsNotGreater;
 
 public class InMemoryScoreBoard implements ScoreBoard {
 
@@ -34,8 +36,16 @@ public class InMemoryScoreBoard implements ScoreBoard {
     }
 
     @Override
-    public void updateScore(Fixture fixture, Score score) {
-        throw new UnsupportedOperationException("Unimplemented method 'updateScore'");
+    public void updateScore(Fixture fixture, Score newScore) {
+        Match updatedMatch = matches.computeIfPresent(fixture, (key, match) -> updateScore(match, newScore));
+        Objects.requireNonNull(updatedMatch, "Cannot update score for a match that is not on the board.");
+    }
+
+    private Match updateScore(Match existingMatch, Score newScore) {
+        if (newScore.total() <= existingMatch.getTotalScore()) {
+            throw new ScoreIsNotGreater("New score must be greater than the current score.");
+        }
+        return existingMatch.withUpdatedScore(newScore.home(), newScore.away());
     }
 
     @Override
