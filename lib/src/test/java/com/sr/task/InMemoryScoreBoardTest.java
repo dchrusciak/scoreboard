@@ -1,6 +1,10 @@
 package com.sr.task;
 
 import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -100,5 +104,54 @@ class InMemoryScoreBoardTest {
         assertEquals(summary.get(1).score(), Score.of(0, 2));
         assertEquals(summary.get(2).fixture(), Fixture.of(germany, france));
         assertEquals(summary.get(2).score(), Score.of(1, 1));
+    }
+
+    @Test
+    void shouldHandleConcurrentScoreUpdatesProperly() throws InterruptedException {
+        scoreBoard.startGame(Fixture.of(mexico, canada));
+        final int threadCount = 10000;
+        Score score = Score.of(0, 0);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < threadCount; i++) {
+                boolean isHomeGoal = i % 2 == 0;
+                score = isHomeGoal ? score.homeGoal() : score.awayGoal();
+                final Score scoreToSubmit = score;              
+                executor.submit(() -> scoreBoard.updateScore(Fixture.of(mexico, canada), scoreToSubmit));
+            }            
+            executor.shutdown();
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS), "Concurrency test timeout");
+        }
+        Match match = scoreBoard.getSummary().get(0);
+        assertEquals(5000, match.score().home());
+        assertEquals(5000, match.score().away());
+        assertEquals(10000, match.score().total());
+    }
+
+    @Test
+    void shouldPreventConcurrentGameStarts() throws InterruptedException {
+        final int threadCount = 100;
+        AtomicInteger successCount = new AtomicInteger(0);
+        AtomicInteger exceptionCount = new AtomicInteger(0);    
+        CyclicBarrier startBarrier = new CyclicBarrier(threadCount);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < threadCount; i++) {
+                executor.submit(() -> {
+                    try {
+                        startBarrier.await();
+                        scoreBoard.startGame(Fixture.of(mexico, canada));
+                        successCount.incrementAndGet();
+                    } catch (GameAlreadyInProgressException e) {
+                        exceptionCount.incrementAndGet();
+                    } catch (Exception e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+            }            
+            executor.shutdown();
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS), "Concurrency test timeout");
+        }
+        assertEquals(1, successCount.get(), "Only one thread should successfully start the game");
+        assertEquals(99, exceptionCount.get(), "Other threads should fail with exception");
+        assertEquals(1, scoreBoard.getSummary().size());
     }
 }
