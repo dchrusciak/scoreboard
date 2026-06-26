@@ -12,7 +12,7 @@ import com.sr.task.domain.Match;
 import com.sr.task.domain.Score;
 import com.sr.task.errors.GameAlreadyInProgressException;
 import com.sr.task.errors.GameNotFoundException;
-import com.sr.task.errors.ScoreIsNotGreater;
+import com.sr.task.errors.ScoreIsNotGreaterException;
 
 public class InMemoryScoreBoard implements ScoreBoard {
 
@@ -24,7 +24,7 @@ public class InMemoryScoreBoard implements ScoreBoard {
             if (match != null) {
                 throw new GameAlreadyInProgressException("Match is already in progress.");
             }
-            return new Match(fixture, new Score(0, 0), System.nanoTime());
+            return Match.of(fixture, Score.of(0, 0), System.nanoTime());
         });
     }
 
@@ -43,7 +43,7 @@ public class InMemoryScoreBoard implements ScoreBoard {
 
     private Match updateScore(Match existingMatch, Score newScore) {
         if (newScore.total() <= existingMatch.getTotalScore()) {
-            throw new ScoreIsNotGreater("New score must be greater than the current score.");
+            throw new ScoreIsNotGreaterException("New score must be greater than the current score.");
         }
         return existingMatch.withUpdatedScore(newScore.home(), newScore.away());
     }

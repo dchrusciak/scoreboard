@@ -18,7 +18,7 @@ import com.sr.task.domain.Score;
 import com.sr.task.domain.Team;
 import com.sr.task.errors.GameAlreadyInProgressException;
 import com.sr.task.errors.GameNotFoundException;
-import com.sr.task.errors.ScoreIsNotGreater;
+import com.sr.task.errors.ScoreIsNotGreaterException;
 
 class InMemoryScoreBoardTest {
 
@@ -78,7 +78,7 @@ class InMemoryScoreBoardTest {
         scoreBoard.startGame(fixture);
         scoreBoard.updateScore(fixture, Score.of(2, 0));
         assertThrows(
-            ScoreIsNotGreater.class, 
+            ScoreIsNotGreaterException.class, 
             () ->  scoreBoard.updateScore(fixture, Score.of(1, 0))
         );
     }
